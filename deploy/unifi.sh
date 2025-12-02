@@ -252,12 +252,24 @@ unifi_deploy() {
     fi
 
     # Save the existing certs in case something goes wrong.
-    cp -f "${_unifi_core_config}"/unifi-core.crt "${_unifi_core_config}"/unifi-core_original.crt
-    cp -f "${_unifi_core_config}"/unifi-core.key "${_unifi_core_config}"/unifi-core_original.key
-    _info "Previous certificate and key saved to ${_unifi_core_config}/unifi-core_original.crt.key."
+    # Check if system has an activeCertID
 
-    cat "$_cfullchain" >"${_unifi_core_config}/unifi-core.crt"
-    cat "$_ckey" >"${_unifi_core_config}/unifi-core.key"
+    activeCertID=$(grep 'activeCertId' settings.yaml | sed 's/^[[:space:]]*activeCertId[[:space:]]*:[[:space:]]*//;s/[[:space:]]*$//')
+
+    if [[ -z "$activeCertID" ]]; then
+	    unifiOScertname="unifi-core.crt"
+	    unifiOSkeyname="unifi-core.key"
+    else
+	    unifiOScertname=$activeCertID.crt
+	    unifiOSkeyname=$activeCertID.key
+    fi
+
+    cp -f "${_unifi_core_config}"/$unifiOScertname "${_unifi_core_config}"/${unifiOScertname}_original.crt
+    cp -f "${_unifi_core_config}"/$unifiOSkeyname "${_unifi_core_config}"/${unifiOSkeyname}_original.key
+    _info "Previous certificate and key saved to ${_unifi_core_config}/${unifiOSkeyname}_original.crt.key."
+
+    cat "$_cfullchain" >"${_unifi_core_config}/$unifiOScertname"
+    cat "$_ckey" >"${_unifi_core_config}/$unifiOSkeyname"
 
     _unifi_os_reload="${DEPLOY_UNIFI_OS_RELOAD:-systemctl restart unifi-core}"
     _reload_cmd="${_reload_cmd:+$_reload_cmd && }$_unifi_os_reload"
